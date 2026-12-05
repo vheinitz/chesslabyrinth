@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Шахматный лабиринт — листы для печати</title>
+<title>Шахматный лабиринт</title>
 <style>
   :root { --ink: #1d1d1f; --muted: #666; --line: #d0d0d0; --bg: #ececec; }
   * { box-sizing: border-box; }
@@ -12,7 +12,7 @@
   header h1 { margin: 0 0 4px; font-size: 20px; }
   header p { margin: 0; color: var(--muted); }
   main { display: flex; gap: 20px; padding: 20px; align-items: flex-start; flex-wrap: wrap; }
-  form { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; width: 320px; flex: none; }
+  form { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; width: 340px; flex: none; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
   .row > span { flex: 1; }
   input, select { font: inherit; padding: 4px 6px; border: 1px solid #bbb; border-radius: 4px; }
@@ -42,90 +42,172 @@
 </head>
 <body>
 <header>
-  <h1>Шахматный лабиринт</h1>
-  <p>Листы с задачами для занятий: у белых одна фигура, нужно дойти до цели, не вставая на поля, которые бьют чёрные фигуры. Всё считается прямо в браузере.</p>
+  <h1 data-i18n="h1"></h1>
+  <p data-i18n="intro"></p>
 </header>
 <main>
   <form id="f" autocomplete="off">
-    <div class="row"><span>Фигура</span>
-      <select name="piece">
-        <option value="mix">Вперемешку</option><option value="Q">Ферзь</option><option value="R">Ладья</option>
-        <option value="B">Слон</option><option value="N">Конь</option>
+    <div class="row"><span data-i18n="lang"></span>
+      <select name="lang">
+        <option value="ru">Русский</option><option value="de">Deutsch</option><option value="en">English</option>
       </select></div>
-    <div class="row moves"><span>Число ходов</span>
-      от <input type="number" name="lo" min="1" max="8" value="3"> до <input type="number" name="hi" min="1" max="8" value="5"></div>
-    <div class="row"><span>Максимум чёрных фигур</span><input type="number" name="enemies" min="2" max="12" value="6"></div>
-    <div class="row"><span>Количество задач</span><input type="number" name="count" min="1" max="60" value="12"></div>
-    <div class="row"><span>Цель</span>
-      <select name="goal"><option value="check">Шах королю</option><option value="square">До кружка</option></select></div>
-    <div class="row"><span>Брать фигуры</span>
-      <label><input type="checkbox" name="captures" checked> можно брать незащищённые</label></div>
-    <div class="row"><span>Номер листа</span><input type="number" name="seed" min="1" placeholder="случайный" style="width:110px"></div>
-    <div class="hint" style="margin:-4px 0 10px">С тем же номером и настройками получится тот же лист.</div>
-    <div style="margin-bottom:10px"><span>Заголовок листа</span><br><input type="text" name="title" value="Шахматный лабиринт"></div>
-    <button type="submit" class="primary" id="go">Создать лист</button>
-    <button type="button" id="print" disabled>Печать / сохранить PDF</button>
+    <div class="row"><span data-i18n="piece"></span>
+      <select name="piece">
+        <option value="mix" data-i18n="mix"></option><option value="Q" data-i18n="Q"></option>
+        <option value="R" data-i18n="R"></option><option value="B" data-i18n="B"></option>
+        <option value="N" data-i18n="N"></option>
+      </select></div>
+    <div class="row moves"><span data-i18n="moves"></span>
+      <span data-i18n="lo" style="flex:none"></span> <input type="number" name="lo" min="1" max="8" value="3">
+      <span data-i18n="hi" style="flex:none"></span> <input type="number" name="hi" min="1" max="8" value="5"></div>
+    <div class="row"><span data-i18n="enemies"></span><input type="number" name="enemies" min="2" max="12" value="6"></div>
+    <div class="row"><span data-i18n="count"></span><input type="number" name="count" min="1" max="60" value="12"></div>
+    <div class="row"><span data-i18n="goal"></span>
+      <select name="goal"><option value="check" data-i18n="check"></option><option value="square" data-i18n="square"></option></select></div>
+    <div class="row"><span data-i18n="captures"></span>
+      <label style="flex:1.4"><input type="checkbox" name="captures" checked> <span data-i18n="captures_box"></span></label></div>
+    <div class="row"><span data-i18n="seed"></span><input type="number" name="seed" min="1" style="width:110px"></div>
+    <div class="hint" style="margin:-4px 0 10px" data-i18n="seed_hint"></div>
+    <div style="margin-bottom:10px"><span data-i18n="title"></span><br><input type="text" name="title"></div>
+    <button type="submit" class="primary" id="go" data-i18n="create"></button>
+    <button type="button" id="print" disabled data-i18n="print"></button>
     <progress id="bar" value="0" max="1" hidden></progress>
     <div id="status"></div>
-    <div class="hint">PDF: в окне печати выбери «Сохранить как PDF», формат A4, поля «нет», масштаб 100 %.</div>
+    <div class="hint" data-i18n="pdf_hint"></div>
   </form>
   <div id="pages"></div>
 </main>
 <footer>
-  Фигуры: <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces">Colin M.L. Burnett (cburnett)</a>,
-  лицензия <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.
-  Ферзь бывает не больше чем на 3 хода: на большее генератор не находит задач с единственным путём.
+  <span data-i18n="pieces_by"></span>
+  <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces">Colin M.L. Burnett (cburnett)</a>,
+  <span data-i18n="license"></span> <a href="https://creativecommons.org/licenses/by-sa/3.0/">CC BY-SA 3.0</a>.
+  <span data-i18n="queen_note"></span>
+  <a href="https://github.com/vheinitz/chesslabyrinth" data-i18n="source"></a>
 </footer>
 <script src="pieces.js"></script>
 <script src="labyrinth.js"></script>
 <script>
 "use strict";
+const UI = {
+  ru: {
+    h1: "Шахматный лабиринт",
+    intro: "Листы с задачами для занятий: у белых одна фигура, нужно дойти до цели, не вставая на поля, которые бьют чёрные фигуры. Всё считается прямо в браузере.",
+    lang: "Язык", piece: "Фигура", mix: "Вперемешку", Q: "Ферзь", R: "Ладья", B: "Слон", N: "Конь",
+    moves: "Число ходов", lo: "от", hi: "до", enemies: "Максимум чёрных фигур", count: "Количество задач",
+    goal: "Цель", check: "Шах королю", square: "До кружка", captures: "Брать фигуры",
+    captures_box: "можно брать незащищённые", seed: "Номер листа", seed_ph: "случайный",
+    seed_hint: "С тем же номером и настройками получится тот же лист.", title: "Заголовок листа",
+    create: "Создать лист", print: "Печать / сохранить PDF",
+    pdf_hint: "PDF: в окне печати выбери «Сохранить как PDF», формат A4, поля «нет», масштаб 100 %.",
+    building: "Строю задачу 1 …", progress: "Задача {i} из {n}: {nota}",
+    done: "Готово: {n} задач, номер листа {seed}.", bad_moves: "Число ходов: «от» должно быть не больше «до»",
+    pieces_by: "Фигуры:", license: "лицензия",
+    queen_note: "Ферзь бывает не больше чем на 3 хода: на большее генератор не находит задач с единственным путём.",
+    source: "Исходный код",
+  },
+  de: {
+    h1: "Schachlabyrinth",
+    intro: "Arbeitsblätter für den Schachunterricht: Weiß hat eine Figur und muss das Ziel erreichen, ohne ein Feld zu betreten, das eine schwarze Figur angreift. Alles wird direkt im Browser berechnet.",
+    lang: "Sprache", piece: "Figur", mix: "Gemischt", Q: "Dame", R: "Turm", B: "Läufer", N: "Springer",
+    moves: "Anzahl Züge", lo: "von", hi: "bis", enemies: "Max. schwarze Figuren", count: "Anzahl Aufgaben",
+    goal: "Ziel", check: "Schach dem König", square: "Zum Kreis", captures: "Schlagen",
+    captures_box: "ungedeckte Figuren dürfen geschlagen werden", seed: "Blattnummer", seed_ph: "zufällig",
+    seed_hint: "Gleiche Nummer und Einstellungen ergeben dasselbe Blatt.", title: "Blatttitel",
+    create: "Blatt erstellen", print: "Drucken / als PDF speichern",
+    pdf_hint: "PDF: im Druckdialog „Als PDF speichern“ wählen, A4, Ränder „Keine“, Skalierung 100 %.",
+    building: "Erzeuge Aufgabe 1 …", progress: "Aufgabe {i} von {n}: {nota}",
+    done: "Fertig: {n} Aufgaben, Blattnummer {seed}.", bad_moves: "Anzahl Züge: „von“ darf nicht größer als „bis“ sein",
+    pieces_by: "Figuren:", license: "Lizenz",
+    queen_note: "Die Dame schafft höchstens 3 Züge: Für mehr findet der Generator keine Aufgaben mit eindeutigem Weg.",
+    source: "Quellcode",
+  },
+  en: {
+    h1: "Chess Maze",
+    intro: "Printable worksheets for chess lessons: White has one piece and must reach the goal without stepping on a square attacked by a black piece. Everything is computed in your browser.",
+    lang: "Language", piece: "Piece", mix: "Mixed", Q: "Queen", R: "Rook", B: "Bishop", N: "Knight",
+    moves: "Number of moves", lo: "from", hi: "to", enemies: "Max. black pieces", count: "Number of puzzles",
+    goal: "Goal", check: "Check the king", square: "Reach the circle", captures: "Captures",
+    captures_box: "unprotected pieces may be captured", seed: "Sheet number", seed_ph: "random",
+    seed_hint: "The same number and settings give the same sheet.", title: "Sheet title",
+    create: "Create sheet", print: "Print / save as PDF",
+    pdf_hint: "PDF: in the print dialog choose “Save as PDF”, A4, margins “None”, scale 100 %.",
+    building: "Building puzzle 1 …", progress: "Puzzle {i} of {n}: {nota}",
+    done: "Done: {n} puzzles, sheet number {seed}.", bad_moves: "Number of moves: “from” must not exceed “to”",
+    pieces_by: "Pieces:", license: "license",
+    queen_note: "The queen manages at most 3 moves: beyond that the generator finds no puzzles with a unique path.",
+    source: "Source code",
+  },
+};
+const DEFAULT_TITLES = Object.values(TEXTS).map((t) => t.title);
+
 const form = document.getElementById("f");
 const go = document.getElementById("go");
 const printBtn = document.getElementById("print");
 const bar = document.getElementById("bar");
 const statusEl = document.getElementById("status");
 const pagesEl = document.getElementById("pages");
+const fmt = (s, v) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
+let lang = "ru";
+
+function pickLang() {
+  const nav = (navigator.language || "ru").slice(0, 2);
+  return UI[nav] ? nav : "en";
+}
+
+function applyLang(newLang) {
+  const titleEl = form.elements.title;
+  if (!titleEl.value.trim() || DEFAULT_TITLES.includes(titleEl.value.trim())) titleEl.value = TEXTS[newLang].title;
+  lang = newLang;
+  form.elements.lang.value = lang;
+  const t = UI[lang];
+  document.documentElement.lang = lang;
+  document.title = t.h1;
+  document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t[el.dataset.i18n]; });
+  form.elements.seed.placeholder = t.seed_ph;
+}
 
 // Настройки живут в адресе (#...), чтобы ссылкой можно было передать тот же лист.
 function readHash() {
   const h = new URLSearchParams(location.hash.slice(1));
   for (const [k, v] of h) {
     const el = form.elements[k];
-    if (!el) continue;
+    if (!el || k === "lang") continue;
     if (el.type === "checkbox") el.checked = v === "1"; else el.value = v;
   }
+  applyLang(UI[h.get("lang")] ? h.get("lang") : pickLang());
   return h.has("seed");
 }
 
 function params() {
   const e = form.elements;
   const lo = +e.lo.value, hi = +e.hi.value;
-  if (!(lo >= 1) || !(hi >= lo)) throw new Error("Число ходов: «от» должно быть не больше «до»");
+  if (!(lo >= 1) || !(hi >= lo)) throw new Error(UI[lang].bad_moves);
   if (!e.seed.value) e.seed.value = 1 + Math.floor(Math.random() * 999999);
   return {
-    piece: e.piece.value, lo, hi, enemies: +e.enemies.value, count: +e.count.value,
+    lang, piece: e.piece.value, lo, hi, enemies: +e.enemies.value, count: +e.count.value,
     goal: e.goal.value, captures: e.captures.checked, seed: +e.seed.value,
-    title: e.title.value.trim() || "Шахматный лабиринт",
+    title: e.title.value.trim() || TEXTS[lang].title,
   };
 }
+
+form.elements.lang.addEventListener("change", (ev) => applyLang(ev.target.value));
 
 form.addEventListener("submit", async (ev) => {
   ev.preventDefault();
   let p;
   try { p = params(); } catch (err) { statusEl.textContent = err.message; return; }
-  const h = new URLSearchParams({ ...p, captures: p.captures ? "1" : "0" });
-  history.replaceState(null, "", "#" + h);
+  const t = UI[p.lang];
+  history.replaceState(null, "", "#" + new URLSearchParams({ ...p, captures: p.captures ? "1" : "0" }));
   go.disabled = printBtn.disabled = true;
   bar.hidden = false; bar.max = p.count; bar.value = 0;
-  statusEl.textContent = "Строю задачу 1 …";
+  statusEl.textContent = t.building;
   try {
     const puzzles = await makeSheet(p, (i, n, pz) => {
       bar.value = i;
-      statusEl.textContent = `Задача ${i} из ${n}: ${notation(pz)}`;
+      statusEl.textContent = fmt(t.progress, { i, n, nota: notation(pz, p.lang) });
     });
-    pagesEl.innerHTML = buildPages(puzzles, p.title, PIECE_DEFS).join("\n");
-    statusEl.textContent = `Готово: ${puzzles.length} задач, номер листа ${p.seed}.`;
+    pagesEl.innerHTML = buildPages(puzzles, p.title, PIECE_DEFS, p.lang).join("\n");
+    statusEl.textContent = fmt(t.done, { n: puzzles.length, seed: p.seed });
     printBtn.disabled = false;
   } catch (err) {
     statusEl.textContent = err.message;

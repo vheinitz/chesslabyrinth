@@ -6,8 +6,78 @@
 "use strict";
 
 const FILES = "abcdefgh";
-const RU = { Q: "Ф", R: "Л", B: "С", N: "К" };
-const RU_NAME = { Q: "Ферзь", R: "Ладья", B: "Слон", N: "Конь" };
+// Тексты листа - те же, что TEXTS в labyrinth.py.
+const TEXTS = {
+  "ru": {
+    "letters": {
+      "Q": "Ф",
+      "R": "Л",
+      "B": "С",
+      "N": "К"
+    },
+    "names": {
+      "Q": "Ферзь",
+      "R": "Ладья",
+      "B": "Слон",
+      "N": "Конь"
+    },
+    "check": "{piece}: шах за {n} {moves}",
+    "square": "{piece}: до кружка за {n} {moves}",
+    "rules_cap": "Не вставай на поле, которое бьёт чёрная фигура. Брать можно только незащищённую фигуру.",
+    "rules_nocap": "Не вставай на поле, которое бьёт чёрная фигура. Брать фигуры нельзя.",
+    "name": "Имя",
+    "moves_line": "Ходы",
+    "answers": "Ответы",
+    "title": "Шахматный лабиринт",
+    "fail": "Не удалось построить задачу, попробуй другие параметры (у ферзя бывает не больше 3 ходов)"
+  },
+  "de": {
+    "letters": {
+      "Q": "D",
+      "R": "T",
+      "B": "L",
+      "N": "S"
+    },
+    "names": {
+      "Q": "Dame",
+      "R": "Turm",
+      "B": "Läufer",
+      "N": "Springer"
+    },
+    "check": "{piece}: Schach in {n} {moves}",
+    "square": "{piece}: zum Kreis in {n} {moves}",
+    "rules_cap": "Zieh nie auf ein Feld, das eine schwarze Figur angreift. Schlagen darfst du nur ungedeckte Figuren.",
+    "rules_nocap": "Zieh nie auf ein Feld, das eine schwarze Figur angreift. Schlagen ist verboten.",
+    "name": "Name",
+    "moves_line": "Züge",
+    "answers": "Lösungen",
+    "title": "Schachlabyrinth",
+    "fail": "Keine Aufgabe gefunden, bitte andere Einstellungen wählen (die Dame schafft höchstens 3 Züge)"
+  },
+  "en": {
+    "letters": {
+      "Q": "Q",
+      "R": "R",
+      "B": "B",
+      "N": "N"
+    },
+    "names": {
+      "Q": "Queen",
+      "R": "Rook",
+      "B": "Bishop",
+      "N": "Knight"
+    },
+    "check": "{piece}: check in {n} {moves}",
+    "square": "{piece}: to the circle in {n} {moves}",
+    "rules_cap": "Never move to a square attacked by a black piece. You may capture only unprotected pieces.",
+    "rules_nocap": "Never move to a square attacked by a black piece. No captures allowed.",
+    "name": "Name",
+    "moves_line": "Moves",
+    "answers": "Answers",
+    "title": "Chess Maze",
+    "fail": "Could not build a puzzle, try other settings (the queen manages at most 3 moves)"
+  }
+};
 const ROOK_D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const BISHOP_D = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
 const KNIGHT_D = [[1, 2], [2, 1], [-1, 2], [-2, 1], [1, -2], [2, -1], [-1, -2], [-2, -1]];
@@ -197,21 +267,20 @@ function tryMake(rng, piece, moves, maxEnemies, goal, captures) {
 }
 
 /** Ищет одну задачу; каждые 400 попыток отдаёт управление браузеру. */
-async function generate(piece, moves, maxEnemies, goal, rng, captures, tries = 200000) {
+async function generate(piece, moves, maxEnemies, goal, rng, captures, lang = "ru", tries = 200000) {
   for (let i = 0; i < tries; i++) {
     const p = piece !== "mix" ? piece : rng.choice("QRBN");
     const pz = tryMake(rng, p, moves, maxEnemies, goal, captures);
     if (pz) return pz;
     if (i % 400 === 399) await new Promise((r) => setTimeout(r, 0));
   }
-  throw new Error("Не удалось построить задачу, попробуй другие параметры " +
-    "(у ферзя бывает не больше 3 ходов)");
+  throw new Error(TEXTS[lang].fail);
 }
 
-function notation(pz) {
+function notation(pz, lang = "ru") {
   const parts = pz.solution.map(sqName);
   const caps = new Set(pz.enemies.map((e) => e[1]));
-  let out = RU[pz.piece] + parts[0];
+  let out = TEXTS[lang].letters[pz.piece] + parts[0];
   for (let i = 1; i < parts.length; i++) out += (caps.has(pz.solution[i]) ? "x" : "–") + parts[i];
   if (pz.goal === "check") out += "+";
   return out;
@@ -302,55 +371,58 @@ ${body}
 </svg>`;
 }
 
-function movesWord(n) {
+function movesWord(n, lang = "ru") {
+  if (lang === "de") return n === 1 ? "Zug" : "Zügen";
+  if (lang === "en") return n === 1 ? "move" : "moves";
   if (n % 10 === 1 && n % 100 !== 11) return "ход";
   if ([2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100)) return "хода";
   return "ходов";
 }
 
-function taskText(pz) {
+function taskText(pz, lang = "ru") {
   const n = pz.solution.length - 1;
-  return pz.goal === "check"
-    ? `${RU_NAME[pz.piece]}: шах за ${n} ${movesWord(n)}`
-    : `${RU_NAME[pz.piece]}: до кружка за ${n} ${movesWord(n)}`;
+  const t = TEXTS[lang];
+  return t[pz.goal].replace("{piece}", t.names[pz.piece]).replace("{n}", n).replace("{moves}", movesWord(n, lang));
 }
 
-function rulesText(captures) {
-  return captures
-    ? "Не вставай на поле, которое бьёт чёрная фигура. Брать можно только незащищённую фигуру."
-    : "Не вставай на поле, которое бьёт чёрная фигура. Брать фигуры нельзя.";
-}
+const rulesText = (captures, lang = "ru") => TEXTS[lang][captures ? "rules_cap" : "rules_nocap"];
+
+/** Размер шрифта, чтобы жирная строка влезла в maxW мм (DejaVu Sans Bold ~0.63 em на знак). */
+const fitFs = (text, fs, maxW) => Math.min(fs, maxW / (0.63 * Math.max(1, text.length)));
 
 const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
-function buildPages(puzzles, title, pieceDefs) {
+function buildPages(puzzles, title, pieceDefs, lang = "ru") {
+  const t = TEXTS[lang];
   const pages = [];
   const captures = puzzles.every((pz) => pz.captures);
   let per = 6; // листы с задачами: 6 на странице (2 x 3)
   for (let p0 = 0; p0 < puzzles.length; p0 += per) {
     const body = [
       `<text x="105" y="15" font-size="6" text-anchor="middle" font-weight="bold" ${FONT}>${esc(title)}</text>`,
-      `<text x="105" y="22" font-size="3.4" text-anchor="middle" ${FONT}>${rulesText(captures)}</text>`,
-      `<text x="18" y="29" font-size="3.4" ${FONT}>Имя: ______________________</text>`];
+      `<text x="105" y="22" font-size="3.4" text-anchor="middle" ${FONT}>${rulesText(captures, lang)}</text>`,
+      `<text x="18" y="29" font-size="3.4" ${FONT}>${t.name}: ______________________</text>`];
     puzzles.slice(p0, p0 + per).forEach((pz, k) => {
       const n = p0 + k + 1, col = k % 2, row = Math.floor(k / 2);
       const bx = 26 + col * 92, by = 40 + row * 86, size = 66;
-      body.push(`<text x="${bx}" y="${by - 3}" font-size="4" font-weight="bold" ${FONT}>${n}. ${esc(taskText(pz))}</text>`);
+      const head = `${n}. ${taskText(pz, lang)}`;
+      body.push(`<text x="${bx}" y="${by - 3}" font-size="${f2(fitFs(head, 4, 88))}" font-weight="bold" ${FONT}>${esc(head)}</text>`);
       body.push(boardSvg(pz, bx, by, size));
-      body.push(`<text x="${bx}" y="${by + size + 8.5}" font-size="3.4" ${FONT}>Ходы: _____________________________</text>`);
+      body.push(`<text x="${bx}" y="${by + size + 8.5}" font-size="3.4" ${FONT}>${t.moves_line}: _____________________________</text>`);
     });
     pages.push(pageSvg(body.join("\n"), pieceDefs));
   }
   per = 12; // ответы: 12 на странице (3 x 4), доски поменьше, путь нарисован
   for (let p0 = 0; p0 < puzzles.length; p0 += per) {
     const body = [`<text x="105" y="15" font-size="5.5" text-anchor="middle" font-weight="bold" ${FONT}>` +
-      `Ответы — ${esc(title)}</text>`];
+      `${t.answers} — ${esc(title)}</text>`];
     puzzles.slice(p0, p0 + per).forEach((pz, k) => {
       const n = p0 + k + 1, col = k % 3, row = Math.floor(k / 3);
       const size = 50, bx = 18 + col * 64, by = 28 + row * 67;
-      body.push(`<text x="${bx}" y="${by - 2.5}" font-size="3.3" font-weight="bold" ${FONT}>${n}. ${esc(taskText(pz))}</text>`);
+      const head = `${n}. ${taskText(pz, lang)}`;
+      body.push(`<text x="${bx}" y="${by - 2.5}" font-size="${f2(fitFs(head, 3.3, 61))}" font-weight="bold" ${FONT}>${esc(head)}</text>`);
       body.push(boardSvg(pz, bx, by, size, true));
-      body.push(`<text x="${bx}" y="${by + size + 7}" font-size="3.4" ${FONT}>${esc(notation(pz))}</text>`);
+      body.push(`<text x="${bx}" y="${by + size + 7}" font-size="3.4" ${FONT}>${esc(notation(pz, lang))}</text>`);
     });
     pages.push(pageSvg(body.join("\n"), pieceDefs));
   }
@@ -359,12 +431,12 @@ function buildPages(puzzles, title, pieceDefs) {
 
 /** Все задачи листа: от лёгких к трудным, progress(i, count, pz) после каждой. */
 async function makeSheet({ piece = "mix", lo = 3, hi = 3, enemies = 6, count = 12, goal = "check",
-  captures = true, seed = 1 }, progress) {
+  captures = true, seed = 1, lang = "ru" }, progress) {
   const rng = makeRng(seed);
   const puzzles = [];
   for (let i = 0; i < count; i++) {
     const m = lo + Math.floor(((hi - lo) * i) / Math.max(1, count - 1));
-    const pz = await generate(piece, m, enemies, goal, rng, captures);
+    const pz = await generate(piece, m, enemies, goal, rng, captures, lang);
     puzzles.push(pz);
     if (progress) progress(i + 1, count, pz);
   }
@@ -372,5 +444,5 @@ async function makeSheet({ piece = "mix", lo = 3, hi = 3, enemies = 6, count = 1
 }
 
 if (typeof module !== "undefined") {
-  module.exports = { Puzzle, attacksFrom, makeRng, generate, makeSheet, notation, buildPages, taskText };
+  module.exports = { TEXTS, Puzzle, attacksFrom, makeRng, generate, makeSheet, notation, buildPages, taskText };
 }
