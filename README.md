@@ -1,6 +1,6 @@
 # Шахматный лабиринт / Schachlabyrinth
 
-Generator für druckbare Schachlabyrinth-Arbeitsblätter (A4, Texte auf Russisch) für den
+Generator für druckbare Schachlabyrinth-Arbeitsblätter (A4; Russisch, Deutsch oder Englisch) für den
 Kinderunterricht. Weiß hat eine Figur (Dame, Turm, Läufer oder Springer), Schwarz einen König
 und unbewegliche Figuren. Ziel ist Schach oder ein markiertes Feld. Felder, die Schwarz angreift,
 sind tabu. Der kürzeste Weg ist immer eindeutig.
@@ -31,7 +31,8 @@ python3 labyrinth_gui.py
 
 Optionen: `--piece Q|R|B|N|mix`, `--moves 3` oder `2-4`, `--enemies` (max. schwarze Figuren),
 `--count`, `--goal check|square`, `--captures yes|no`, `--seed`, `--title`, `--out`,
-`--backend auto|rsvg|fpdf`.
+`--backend auto|rsvg|fpdf`, `--lang ru|de|en` (Sprache des Blatts, Standard `ru`). Im Fenster
+wählt man die Sprache oben; sie gilt für Fenster und Blatt.
 
 Das PDF erzeugt `rsvg-convert`, falls vorhanden (Linux), sonst `fpdf2` (reines pip-Paket). Unter
 Windows genügt deshalb `pip install chess fpdf2`. Als Schrift dient DejaVu Sans oder Arial.
@@ -42,7 +43,8 @@ nach 200 000 Versuchen mit einer Meldung ab.
 ## Web-App (GitHub Pages)
 
 `web/index.html` öffnen oder lokal starten: `python3 -m http.server -d web 8000`, dann
-<http://localhost:8000>. Die Einstellungen stehen in der Adresse (`#seed=…`), ein Link liefert
+<http://localhost:8000>. Die Sprache wählt man oben im Formular; ohne Angabe gilt die Browsersprache
+(ru/de, sonst Englisch). Die Einstellungen stehen in der Adresse (`#lang=de&seed=…`), ein Link liefert
 also dasselbe Blatt. Ein PDF entsteht über den Druckdialog des Browsers: „Als PDF speichern“,
 A4, Ränder „Keine“, Skalierung 100 %. Die Blattnummer (Seed) gilt nur innerhalb der Web-App,
 denn Python verwendet einen anderen Zufallsgenerator.

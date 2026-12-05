@@ -16,6 +16,7 @@
   python3 labyrinth.py --piece N --moves 4 --enemies 6 --count 12 --out kon.pdf
   python3 labyrinth.py --piece mix --moves 3 --count 12
   python3 labyrinth.py --piece R --moves 3-5 --captures no
+  python3 labyrinth.py --lang de --piece B --moves 3 --count 6
 
 PDF: если есть утилита rsvg-convert (Linux), используется она, иначе пакет fpdf2
 (pip install fpdf2) - так генератор работает и на Windows без отдельных утилит.
@@ -33,8 +34,38 @@ from collections import deque
 import chess.svg  # нужны только картинки фигур (набор cburnett, как на lichess)
 
 FILES = "abcdefgh"
-RU = {"Q": "Ф", "R": "Л", "B": "С", "N": "К"}
-RU_NAME = {"Q": "Ферзь", "R": "Ладья", "B": "Слон", "N": "Конь"}
+
+# Тексты листа на трёх языках (--lang ru|de|en). letters - буквы фигур в записи ходов.
+LANGS = ("ru", "de", "en")
+TEXTS = {
+    "ru": dict(
+        letters={"Q": "Ф", "R": "Л", "B": "С", "N": "К"},
+        names={"Q": "Ферзь", "R": "Ладья", "B": "Слон", "N": "Конь"},
+        check="{piece}: шах за {n} {moves}", square="{piece}: до кружка за {n} {moves}",
+        rules_cap="Не вставай на поле, которое бьёт чёрная фигура. Брать можно только незащищённую фигуру.",
+        rules_nocap="Не вставай на поле, которое бьёт чёрная фигура. Брать фигуры нельзя.",
+        name="Имя", moves_line="Ходы", answers="Ответы", title="Шахматный лабиринт",
+        fail="Не удалось построить задачу, попробуй другие параметры (у ферзя бывает не больше 3 ходов)",
+    ),
+    "de": dict(
+        letters={"Q": "D", "R": "T", "B": "L", "N": "S"},
+        names={"Q": "Dame", "R": "Turm", "B": "Läufer", "N": "Springer"},
+        check="{piece}: Schach in {n} {moves}", square="{piece}: zum Kreis in {n} {moves}",
+        rules_cap="Zieh nie auf ein Feld, das eine schwarze Figur angreift. Schlagen darfst du nur ungedeckte Figuren.",
+        rules_nocap="Zieh nie auf ein Feld, das eine schwarze Figur angreift. Schlagen ist verboten.",
+        name="Name", moves_line="Züge", answers="Lösungen", title="Schachlabyrinth",
+        fail="Keine Aufgabe gefunden, bitte andere Einstellungen wählen (die Dame schafft höchstens 3 Züge)",
+    ),
+    "en": dict(
+        letters={"Q": "Q", "R": "R", "B": "B", "N": "N"},
+        names={"Q": "Queen", "R": "Rook", "B": "Bishop", "N": "Knight"},
+        check="{piece}: check in {n} {moves}", square="{piece}: to the circle in {n} {moves}",
+        rules_cap="Never move to a square attacked by a black piece. You may capture only unprotected pieces.",
+        rules_nocap="Never move to a square attacked by a black piece. No captures allowed.",
+        name="Name", moves_line="Moves", answers="Answers", title="Chess Maze",
+        fail="Could not build a puzzle, try other settings (the queen manages at most 3 moves)",
+    ),
+}
 
 ROOK_D = [(1, 0), (-1, 0), (0, 1), (0, -1)]
 BISHOP_D = [(1, 1), (1, -1), (-1, 1), (-1, -1)]
@@ -209,17 +240,17 @@ def try_make(rng, piece, moves, max_enemies, goal, captures=True):
     return pz
 
 
-def generate(piece, moves, max_enemies, goal, rng, captures=True, tries=200000):
+def generate(piece, moves, max_enemies, goal, rng, captures=True, tries=200000, lang="ru"):
     for _ in range(tries):
         p = piece if piece != "mix" else rng.choice("QRBN")
         pz = try_make(rng, p, moves, max_enemies, goal, captures)
         if pz:
             return pz
-    raise RuntimeError("Не удалось построить задачу, попробуй другие параметры")
+    raise RuntimeError(TEXTS[lang]["fail"])
 
 
-def notation(pz):
-    p = RU[pz.piece]
+def notation(pz, lang="ru"):
+    p = TEXTS[lang]["letters"][pz.piece]
     parts = [name(s) for s in pz.solution]
     caps = {s for _, s in pz.enemies}
     out = p + parts[0]
@@ -331,7 +362,11 @@ def page_svg(body):
 </svg>'''
 
 
-def moves_word(n):
+def moves_word(n, lang="ru"):
+    if lang == "de":
+        return "Zug" if n == 1 else "Zügen"
+    if lang == "en":
+        return "move" if n == 1 else "moves"
     if n % 10 == 1 and n % 100 != 11:
         return "ход"
     if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
@@ -339,24 +374,27 @@ def moves_word(n):
     return "ходов"
 
 
-def task_text(pz):
+def task_text(pz, lang="ru"):
     n = len(pz.solution) - 1
-    if pz.goal == "check":
-        return f"{RU_NAME[pz.piece]}: шах за {n} {moves_word(n)}"
-    return f"{RU_NAME[pz.piece]}: до кружка за {n} {moves_word(n)}"
+    t = TEXTS[lang]
+    return t[pz.goal].format(piece=t["names"][pz.piece], n=n, moves=moves_word(n, lang))
+
+
+def fit_fs(text, fs, max_w):
+    """Размер шрифта, чтобы жирная строка влезла в max_w мм (DejaVu Sans Bold ~0.63 em на знак)."""
+    return min(fs, max_w / (0.63 * max(1, len(text))))
 
 
 def esc(t):
     return t.replace("&", "&amp;").replace("<", "&lt;")
 
 
-def rules_text(captures):
-    if captures:
-        return "Не вставай на поле, которое бьёт чёрная фигура. Брать можно только незащищённую фигуру."
-    return "Не вставай на поле, которое бьёт чёрная фигура. Брать фигуры нельзя."
+def rules_text(captures, lang="ru"):
+    return TEXTS[lang]["rules_cap" if captures else "rules_nocap"]
 
 
-def build_pages(puzzles, title):
+def build_pages(puzzles, title, lang="ru"):
+    t = TEXTS[lang]
     pages = []
     captures = all(pz.captures for pz in puzzles)
     # листы с задачами: 6 на странице (2 x 3)
@@ -365,36 +403,38 @@ def build_pages(puzzles, title):
         body = [f'<text x="105" y="15" font-size="6" text-anchor="middle" font-weight="bold" '
                 f'font-family="DejaVu Sans">{esc(title)}</text>',
                 '<text x="105" y="22" font-size="3.4" text-anchor="middle" font-family="DejaVu Sans">'
-                f'{rules_text(captures)}</text>',
-                '<text x="18" y="29" font-size="3.4" font-family="DejaVu Sans">Имя: ______________________</text>']
+                f'{rules_text(captures, lang)}</text>',
+                f'<text x="18" y="29" font-size="3.4" font-family="DejaVu Sans">{t["name"]}: ______________________</text>']
         for k, pz in enumerate(puzzles[p0:p0 + per]):
             n = p0 + k + 1
             col, row = k % 2, k // 2
             bx = 26 + col * 92
             by = 40 + row * 86
             size = 66
-            body.append(f'<text x="{bx}" y="{by - 3}" font-size="4" font-weight="bold" '
-                        f'font-family="DejaVu Sans">{n}. {esc(task_text(pz))}</text>')
+            head = f"{n}. {task_text(pz, lang)}"
+            body.append(f'<text x="{bx}" y="{by - 3}" font-size="{fit_fs(head, 4, 88):.2f}" font-weight="bold" '
+                        f'font-family="DejaVu Sans">{esc(head)}</text>')
             body.append(board_svg(pz, bx, by, size))
             body.append(f'<text x="{bx}" y="{by + size + 8.5}" font-size="3.4" '
-                        f'font-family="DejaVu Sans">Ходы: _____________________________</text>')
+                        f'font-family="DejaVu Sans">{t["moves_line"]}: _____________________________</text>')
         pages.append(page_svg("\n".join(body)))
     # ответы: 12 на странице (3 x 4), доски поменьше, путь нарисован
     per = 12
     for p0 in range(0, len(puzzles), per):
         body = [f'<text x="105" y="15" font-size="5.5" text-anchor="middle" font-weight="bold" '
-                f'font-family="DejaVu Sans">Ответы — {esc(title)}</text>']
+                f'font-family="DejaVu Sans">{t["answers"]} — {esc(title)}</text>']
         for k, pz in enumerate(puzzles[p0:p0 + per]):
             n = p0 + k + 1
             col, row = k % 3, k // 3
             size = 50
             bx = 18 + col * 64
             by = 28 + row * 67
-            body.append(f'<text x="{bx}" y="{by - 2.5}" font-size="3.3" font-weight="bold" '
-                        f'font-family="DejaVu Sans">{n}. {esc(task_text(pz))}</text>')
+            head = f"{n}. {task_text(pz, lang)}"
+            body.append(f'<text x="{bx}" y="{by - 2.5}" font-size="{fit_fs(head, 3.3, 61):.2f}" font-weight="bold" '
+                        f'font-family="DejaVu Sans">{esc(head)}</text>')
             body.append(board_svg(pz, bx, by, size, show_path=True))
             body.append(f'<text x="{bx}" y="{by + size + 7}" font-size="3.4" '
-                        f'font-family="DejaVu Sans">{esc(notation(pz))}</text>')
+                        f'font-family="DejaVu Sans">{esc(notation(pz, lang))}</text>')
         pages.append(page_svg("\n".join(body)))
     return pages
 
@@ -462,19 +502,19 @@ def parse_moves(text):
 
 
 def make_sheet(piece="mix", moves=(3, 3), enemies=6, count=12, goal="check", captures=True,
-               seed=None, title="Шахматный лабиринт", out="labyrinth.pdf", backend="auto",
-               progress=None):
+               seed=None, title=None, out="labyrinth.pdf", backend="auto",
+               progress=None, lang="ru"):
     """Строит задачи и пишет PDF. progress(i, count, pz) вызывается после каждой задачи."""
     lo, hi = moves
     rng = random.Random(seed)
     puzzles = []
     for i in range(count):
         m = lo + (hi - lo) * i // max(1, count - 1)   # от лёгких к трудным
-        pz = generate(piece, m, enemies, goal, rng, captures)
+        pz = generate(piece, m, enemies, goal, rng, captures, lang=lang)
         puzzles.append(pz)
         if progress:
             progress(i + 1, count, pz)
-    write_pdf(build_pages(puzzles, title), out, backend)
+    write_pdf(build_pages(puzzles, title or TEXTS[lang]["title"], lang), out, backend)
     return puzzles
 
 
@@ -488,7 +528,8 @@ def main():
     ap.add_argument("--captures", default="yes", choices=["yes", "no"],
                     help="можно ли брать незащищённые фигуры (no: чёрные фигуры - просто стены)")
     ap.add_argument("--seed", type=int, default=None)
-    ap.add_argument("--title", default="Шахматный лабиринт")
+    ap.add_argument("--title", default=None, help="заголовок листа (по умолчанию - на выбранном языке)")
+    ap.add_argument("--lang", default="ru", choices=LANGS, help="язык листа: ru, de, en")
     ap.add_argument("--out", default="labyrinth.pdf")
     ap.add_argument("--backend", default="auto", choices=["auto", "rsvg", "fpdf"],
                     help="чем делать PDF: auto - rsvg-convert, если есть, иначе fpdf2")
@@ -503,10 +544,10 @@ def main():
         sys.exit(str(e))
 
     def report(i, count, pz):
-        print(f"{i:2d}. {notation(pz):30s} чёрных фигур: {len(pz.enemies)}", file=sys.stderr)
+        print(f"{i:2d}. {notation(pz, a.lang):30s} чёрных фигур: {len(pz.enemies)}", file=sys.stderr)
 
     make_sheet(piece, moves, a.enemies, a.count, a.goal, a.captures == "yes", a.seed,
-               a.title, a.out, a.backend, report)
+               a.title, a.out, a.backend, report, a.lang)
     print(f"Готово: {a.out}", file=sys.stderr)
 
 
